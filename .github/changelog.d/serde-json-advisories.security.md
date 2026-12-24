@@ -1,0 +1,1 @@
+**deps:** `serde_json` is updated to 1.0.157, fixing a stack overflow on maliciously nested JSON and two unsafe-parsing bugs (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659); the desktop app also gets a fixed `cookie` crate (RUSTSEC-2026-0594).
