@@ -10,6 +10,10 @@ cargo build --profile release-fast
 cargo build --release
 ```
 
+Linux only, optional: `scripts/build-cohere2.sh` builds the engine for the Cohere
+Transcribe 2 model into `target/release/`, next to the daemon. Without it that
+model is not offered. The script lists the packages it needs.
+
 ## Testing
 
 ```bash

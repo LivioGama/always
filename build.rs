@@ -81,6 +81,13 @@ fn main() {
         build_status_sound_bridge();
     }
 
+    // Cohere Transcribe 2: Linux builds with local models can open its engine
+    // (src/always/cohere2.rs).
+    println!("cargo:rustc-check-cfg=cfg(cohere2)");
+    if std::env::var_os("CARGO_FEATURE_LOCAL_STT").is_some() && target_os == "linux" {
+        println!("cargo:rustc-cfg=cohere2");
+    }
+
     // Cactus runtime for the Whistle local model. `cfg(cactus)` is set only
     // when libcactus.a is actually linked, so a failed download degrades to
     // "Whistle not offered" instead of a broken build.

@@ -394,7 +394,18 @@ Idle-paused · Low mic volume · correction confirmations.
   stays up from the speculative kickoff until the final text is ready to
   paste or the utterance is dropped — speech-to-text finishing is not the
   end, grammar follows — and it returns to "Listening" only if the user
-  resumes speaking.
+  resumes speaking. The final text is not re-shown in the HUD on any model:
+  it is already in the focused application.
+- **The dots follow the live voice while "Listening".** Their travel is the
+  user's speaking level (§10.2): they move while the user talks and lie
+  flat within about 0.1 s of the user going quiet. The HUD itself does not
+  leave or change label at that moment — when the indicator leaves is
+  governed by the two rules above, and when the utterance ends by §4; a
+  pause only brings the dots to rest. From the speculative kickoff on
+  ("Transcribing") the dots run their steady wave, which means "working".
+  A level never shows, hides or relabels the HUD, and nothing moves for a
+  speaker who is not verified (§6). Requested by Livio, 2026-11-10: the
+  indicator should match the live voice, above all when it stops.
 - Follows the active screen and the cursor; must be fully on a screen the user
   is looking at.
 - Fixed width, growing height: transcript text wraps within the fixed content
@@ -1064,6 +1075,21 @@ are built with `local-stt` (local models run; Whistle on macOS only), Windows
 is not. The macOS release sets `ALWAYS_REQUIRE_CACTUS=1`, so a release whose
 Cactus download fails stops instead of publishing without Whistle (owner
 request 2026-11-28: "I want to include Whistle").
+
+**Cohere Transcribe 2 (`cohere-transcribe-2`).** Cohere's 2B non-streaming model
+in a 1.3 GB 4-bit GGUF (`cohere-transcribe-2.0-Q4_K_M.gguf`, Hugging Face
+`handy-computer/cohere-transcribe-2.0-gguf`, pinned revision, SHA-256 checked).
+Languages: en, fr, de, it, es, pt, el, nl, pl, ar, vi, zh, ja, ko; with `lang` =
+`auto` the model detects the language. Output is cased and punctuated, without
+fillers and false starts (the model's "clean" style); silence returns empty text.
+It runs on transcribe.cpp 0.6.0: on the graphics chip through Vulkan, else on the
+processor. The engine is a library of its own, `libalways_cohere2.so`
+(`crates/cohere2`, built by `scripts/build-cohere2.sh`), opened at run time from
+`$ALWAYS_COHERE2_LIB`, `<prefix>/lib/always/`, or the daemon's directory. Linux
+builds with `local-stt` offer the model only when that library opens; a missing
+library, Vulkan loader or (x86-64) AVX2 leaves it out of the catalog and changes
+nothing else. All Linux release packages contain it, and a release whose engine
+build fails stops instead of publishing without it.
 
 ### 8.1 NVIDIA Nemotron 3.5 ASR — implementation notes
 
@@ -1888,7 +1914,15 @@ auto-enter `ctrl+alt+a` · force paste `ctrl+alt+v` · log correction
 - Overlay timing instrument: `ALWAYS_OVERLAY_TIMING=1` writes each hop —
   event received, reached the main thread, ordered on screen, with window level
   and screen geometry — to `~/Library/Logs/Always/overlay-timing.log`. Off by
-  default.
+  default. `recv` is stamped for every event that shows, relabels or hides
+  the HUD (`VoiceActivityDetected` as bare `recv`, the others with their
+  name), so the hide path can be timed as well as the show path.
+- `speech_quiet_edge.since_last_voiced_ms` is the speech-time gap between the
+  last frame that was voiced on its own evidence and the first frame counted
+  as silent — the smoothing hold before the silence window starts.
+  `capture_helper_stderr` carries one `tap_cadence` line per helper start:
+  the audio-delivery period actually obtained, which bounds how closely
+  anything downstream can follow the voice.
 - Any user-visible latency claim must be measured from **first speech**, not
   from an internal marker that fires later.
 - Audio frames carry their estimated capture time (§4). Measured from it:
@@ -2248,7 +2282,13 @@ caller, play start 11–21 ms. Every cue logs `status_sound_played {cue, level, 
 `VoiceLevel { energy, energy_db, voiced, bands[5] }` at ~20 Hz, only for
 voiced frames of a verified speaker (or with My Voice off) — never for
 room noise, pauses, or media the gate has not accepted — plus one
-`voiced: false` frame (energy 0) when the utterance ends. `energy` is the
+`voiced: false` frame (energy 0) at each pause inside the utterance (the
+first frame the end-of-speech logic counts as silent) and one when the
+utterance ends. The cadence is in capture time, not processing time: audio
+arrives in bursts, and a burst yields evenly spaced ticks ending on its
+newest audio rather than one tick carrying its oldest. The macOS HUD's
+dots are driven by this stream (§5); it is delivered to the overlay
+directly, latest value wins. `energy` is the
 RMS of the captured (echo-cancelled, when §3 applies) mic since the last
 tick as a fraction of full scale; `energy_db` the same in dBFS;
 `bands` the RMS share of ≈80-250/250-500/500-1k/1k-2k/2k-4k Hz.
