@@ -49,7 +49,7 @@ overlay = ["dep:x11", "x11/xlib"]
 # Canary, SenseVoice, GigaAM, and Cohere engines via ONNX Runtime.
 # `parakeet-rs` adds Nemotron 3.5 multilingual streaming support.
 # Enable locally with `cargo build --features local-stt`.
-local-stt = ["dep:transcribe-rs", "dep:parakeet-rs"]
+local-stt = ["dep:transcribe-rs", "dep:parakeet-rs", "dep:libloading"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
@@ -161,6 +161,8 @@ transcribe-rs = { version = "=0.3.12", features = ["whisper-cpp", "onnx"], optio
 dbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust", "vendored"] }
 # Linux-only targets — transcribe-rs with whisper-cpp.
 transcribe-rs = { version = "=0.3.12", features = ["whisper-cpp", "onnx"], optional = true }
+# Opens the optional Cohere Transcribe 2 engine (crates/cohere2).
+libloading = { version = "0.8", optional = true }
 # Linux/X11 global hotkeys. Wayland deliberately uses the CLI because
 # compositor policy prevents an ordinary daemon from observing global keys.
 rdev = "0.5"
@@ -210,6 +212,7 @@ maintainer-scripts = "scripts/release/deb"
 extended-description = "Always-on voice dictation daemon (CLI). Run `always run`, or enable the user service: systemctl --user enable --now always-daemon.service"
 assets = [
     ["target/release/always", "usr/bin/always", "755"],
+    ["target/release/libalways_cohere2.so", "usr/lib/always/libalways_cohere2.so", "644"],
     ["scripts/release/always-daemon.service", "usr/lib/systemd/user/always-daemon.service", "644"],
     ["scripts/release/60-always-uinput.rules", "usr/lib/udev/rules.d/60-always-uinput.rules", "644"],
     ["LICENSE", "usr/share/doc/always/copyright", "644"],
@@ -221,6 +224,7 @@ post_install_script = "udevadm control --reload-rules; udevadm trigger --name-ma
 summary = "Always-on voice dictation daemon"
 assets = [
     { source = "target/release/always", dest = "/usr/bin/always", mode = "755" },
+    { source = "target/release/libalways_cohere2.so", dest = "/usr/lib/always/libalways_cohere2.so", mode = "644" },
     { source = "scripts/release/always-daemon.service", dest = "/usr/lib/systemd/user/always-daemon.service", mode = "644" },
     { source = "scripts/release/60-always-uinput.rules", dest = "/usr/lib/udev/rules.d/60-always-uinput.rules", mode = "644" },
     { source = "LICENSE", dest = "/usr/share/licenses/always/LICENSE", mode = "644", doc = true },
@@ -238,6 +242,7 @@ libX11 = "*"
 libXtst = "*"
 libgcc = "*"
 "libstdc++" = "*"
+vulkan-loader = "*"
 
 # Parakeet is a TDT model: each token comes with how many audio frames it
 # covers. transcribe-rs 0.3.12 ignores that and moves one frame at a time, so

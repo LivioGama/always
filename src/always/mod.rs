@@ -8,6 +8,8 @@ pub mod ax_edit;
 pub mod cactus;
 pub mod chunker;
 pub mod clipboard_watcher;
+#[cfg(cohere2)]
+pub mod cohere2;
 pub mod common_words;
 pub mod config;
 pub mod context_heuristics;

@@ -85,6 +85,7 @@ dependencies = [
  "kaldi-fbank-rust-kautism",
  "keyring-core",
  "libc",
+ "libloading",
  "minisign-verify",
  "ndarray",
  "ort",

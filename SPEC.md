@@ -1065,6 +1065,21 @@ is not. The macOS release sets `ALWAYS_REQUIRE_CACTUS=1`, so a release whose
 Cactus download fails stops instead of publishing without Whistle (owner
 request 2026-11-28: "I want to include Whistle").
 
+**Cohere Transcribe 2 (`cohere-transcribe-2`).** Cohere's 2B non-streaming model
+in a 1.3 GB 4-bit GGUF (`cohere-transcribe-2.0-Q4_K_M.gguf`, Hugging Face
+`handy-computer/cohere-transcribe-2.0-gguf`, pinned revision, SHA-256 checked).
+Languages: en, fr, de, it, es, pt, el, nl, pl, ar, vi, zh, ja, ko; with `lang` =
+`auto` the model detects the language. Output is cased and punctuated, without
+fillers and false starts (the model's "clean" style); silence returns empty text.
+It runs on transcribe.cpp 0.6.0: on the graphics chip through Vulkan, else on the
+processor. The engine is a library of its own, `libalways_cohere2.so`
+(`crates/cohere2`, built by `scripts/build-cohere2.sh`), opened at run time from
+`$ALWAYS_COHERE2_LIB`, `<prefix>/lib/always/`, or the daemon's directory. Linux
+builds with `local-stt` offer the model only when that library opens; a missing
+library, Vulkan loader or (x86-64) AVX2 leaves it out of the catalog and changes
+nothing else. All Linux release packages contain it, and a release whose engine
+build fails stops instead of publishing without it.
+
 ### 8.1 NVIDIA Nemotron 3.5 ASR — implementation notes
 
 Nemotron 3.5 ASR Streaming 0.6B is implemented via the `parakeet-rs` crate (0.3.6,

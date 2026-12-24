@@ -10,6 +10,7 @@
           "libstdc++6",
           "libx11-6",
           "libxtst6",
+          "libvulkan1",
           "wl-clipboard",
           "xclip",
           "xdotool",
@@ -22,7 +23,7 @@
       }
     },
     "resources": {
-      "bundle/daemon/always": "daemon/always"
+      "bundle/daemon/*": "daemon/"
     }
   }
 }
