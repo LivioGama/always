@@ -52,6 +52,9 @@ pub enum EngineType {
     GigaAM,
     Canary,
     Cohere,
+    /// Cohere Transcribe 2, run by transcribe.cpp (`cfg(cohere2)`, Linux builds
+    /// with `local-stt`, when its engine library is installed).
+    CohereV2,
     Nemotron,
     /// Cactus Compute Whistle, run by the statically linked Cactus engine
     /// (`cfg(cactus)`, macOS Apple Silicon builds with `local-stt`).
@@ -1880,6 +1883,12 @@ fn populate_catalog(map: &mut HashMap<String, ModelInfo>) {
         },
     );
 
+    #[cfg(cohere2)]
+    if crate::always::cohere2::available() {
+        let model = cohere_transcribe_2();
+        map.insert(model.id.clone(), model);
+    }
+
     // NVIDIA Nemotron-3.5-ASR Streaming 0.6B — multilingual streaming ASR.
     // Now implemented via parakeet-rs 0.3.6 (pinned for ort 2.0.0-rc.12 compatibility).
     // Uses the ONNX export from HuggingFace: pantinor/nemotron-3.5-asr-streaming-0.6b-onnx
@@ -2081,6 +2090,41 @@ fn populate_catalog(map: &mut HashMap<String, ModelInfo>) {
     );
 }
 
+/// Cohere Transcribe 2 (2B, December 2026) in 4-bit GGUF, pinned to one
+/// revision so the checksum stays true.
+#[cfg(cohere2)]
+fn cohere_transcribe_2() -> ModelInfo {
+    ModelInfo {
+        id: "cohere-transcribe-2".into(),
+        name: "Cohere Transcribe 2".into(),
+        description: "Most accurate. 14 languages, detects the language by itself. Uses the graphics chip.".into(),
+        filename: "cohere-transcribe-2.0-Q4_K_M.gguf".into(),
+        url: Some("https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q4_K_M.gguf".into()),
+        sha256: Some("27ce7f9d9a69bf00353e8d69a17a4a79f070fad993a3e836ab76514589da8890".into()),
+        size_mb: 1340,
+        is_downloaded: false,
+        is_downloading: false,
+        partial_size: 0,
+        is_directory: false,
+        engine_type: EngineType::CohereV2,
+        accuracy_score: 0.95,
+        speed_score: 0.75,
+        supports_translation: false,
+        supports_streaming: false,
+        is_recommended: false,
+        supported_languages: [
+            "en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "ar", "vi", "zh", "ja", "ko",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect(),
+        supports_language_selection: true,
+        is_custom: false,
+        files: Vec::new(),
+        is_verifying: false,
+    }
+}
+
 /// Whistle weights, pinned to one revision so the checksum stays true.
 #[cfg(cactus)]
 const WHISTLE_URL: &str = "https://huggingface.co/Cactus-Compute/whistle/resolve/88cb00eeb8928ddbcd410b491584f938ba030b07/whistle.cact";
@@ -2261,6 +2305,8 @@ mod tests {
             EngineType::GigaAM,
             EngineType::Canary,
             EngineType::Cohere,
+            #[cfg(cohere2)]
+            EngineType::CohereV2,
             EngineType::Nemotron,
             #[cfg(cactus)]
             EngineType::Whistle,

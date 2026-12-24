@@ -1,0 +1,1 @@
+**models:** new local model Cohere Transcribe 2 on Linux: the most accurate local model offered, 14 languages including English and German, detects the language by itself, and leaves out "um" and "uh". 1.3 GB download; runs on the graphics chip through Vulkan, otherwise on the processor.

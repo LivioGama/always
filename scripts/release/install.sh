@@ -347,6 +347,10 @@ install_tar() {
   mkdir -p "$bindir"
   install -m 755 "$src/bin/always" "$bindir/always"
   ok "Installed ${bindir}/always"
+  # Optional engine (Cohere Transcribe 2); the daemon runs without it.
+  if [[ -f "$src/lib/always/libalways_cohere2.so" ]]; then
+    install -D -m 644 "$src/lib/always/libalways_cohere2.so" "$prefix/lib/always/libalways_cohere2.so"
+  fi
   # The .deb/.rpm declare their dependencies; a tarball install cannot.
   if command -v ldd >/dev/null 2>&1 && ldd "$bindir/always" 2>&1 | grep -q 'not found'; then
     warn "Missing shared libraries for ${bindir}/always:"

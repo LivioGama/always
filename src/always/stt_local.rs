@@ -5,7 +5,7 @@
 //! [`crate::stt::Transcriber`], so the daemon can swap remote Groq for
 //! a local model without touching call sites. The engine dispatch
 //! (Whisper / Parakeet / Moonshine / MoonshineStreaming / SenseVoice /
-//! GigaAM / Canary / Cohere / Nemotron / Whistle) is decided at load time from the catalog
+//! GigaAM / Canary / Cohere / Cohere 2 / Nemotron / Whistle) is decided at load time from the catalog
 //! entry — see [`crate::managers::model_registry::EngineType`].
 //!
 //! Audio path: callers hand us WAV bytes (16 kHz mono i16, produced by
@@ -71,6 +71,8 @@ enum LoadedEngine {
     GigaAM(GigaAMModel),
     Canary(CanaryModel),
     Cohere(CohereModel),
+    #[cfg(cohere2)]
+    CohereV2(crate::always::cohere2::Cohere2),
     /// Holds the **shared, read-only** [`NemotronHandle`] — never a bare
     /// `Nemotron`. Every other variant here is a plain owned model that
     /// `run_engine` mutates directly under `self.engine`'s mutex, held for
@@ -229,6 +231,17 @@ fn build_engine(engine_type: EngineType, path: &Path) -> Result<LoadedEngine> {
             CohereModel::load(path, &Quantization::Int8)
                 .map_err(|e| anyhow::anyhow!("cohere load failed: {e}"))?,
         ),
+        #[cfg(cohere2)]
+        EngineType::CohereV2 => LoadedEngine::CohereV2(
+            crate::always::cohere2::Cohere2::load(path)
+                .map_err(|e| anyhow::anyhow!("cohere 2 load failed: {e}"))?,
+        ),
+        #[cfg(not(cohere2))]
+        EngineType::CohereV2 => {
+            return Err(anyhow::anyhow!(
+                "Cohere Transcribe 2 needs a Linux build with local-stt"
+            ));
+        }
         #[cfg(feature = "local-stt")]
         EngineType::Nemotron => LoadedEngine::Nemotron(
             NemotronHandle::load(path, None)
@@ -472,6 +485,13 @@ fn run_engine(
             c.transcribe(samples, &options)
                 .map_err(|e| anyhow::anyhow!("cohere transcribe failed: {e}"))?
         }
+        #[cfg(cohere2)]
+        LoadedEngine::CohereV2(c) => transcribe_rs::TranscriptionResult {
+            text: c
+                .transcribe(samples, language.as_deref())
+                .map_err(|e| anyhow::anyhow!("cohere 2 transcribe failed: {e}"))?,
+            segments: None,
+        },
         #[cfg(feature = "local-stt")]
         LoadedEngine::Nemotron(handle) => {
             // One-shot transcription. Never call `transcribe_audio` on a
@@ -639,6 +659,34 @@ mod tests {
     fn rejects_non_wav() {
         let bogus = vec![0u8; 64];
         assert!(decode_wav_to_f32(&bogus).is_err());
+    }
+
+    /// End-to-end Cohere Transcribe 2 through the daemon's Transcriber path.
+    /// Runs only with real files: `ALWAYS_COHERE2_LIB` (engine, from
+    /// `scripts/build-cohere2.sh`), `COHERE2_GGUF` (weights) and `COHERE2_WAV`,
+    /// a 16 kHz mono i16 WAV whose speech contains "parser". Silence must stay
+    /// empty: the daemon always listens.
+    #[cfg(cohere2)]
+    #[test]
+    fn cohere2_transcribes_speech_and_ignores_silence() {
+        let (Some(model), Some(wav)) = (
+            std::env::var_os("COHERE2_GGUF"),
+            std::env::var_os("COHERE2_WAV"),
+        ) else {
+            return;
+        };
+        let t = LocalTranscriber::load(EngineType::CohereV2, Path::new(&model), None, false)
+            .expect("load cohere 2");
+        let speech = t
+            .transcribe_from_bytes(std::fs::read(&wav).expect("read wav"))
+            .expect("transcribe speech")
+            .text;
+        assert!(speech.to_lowercase().contains("parser"), "{speech}");
+        let silence = create_wav_bytes_i16_mono_16k(&vec![0; 16_000]).expect("encode");
+        let quiet = t
+            .transcribe_from_bytes(silence)
+            .expect("transcribe silence");
+        assert_eq!(quiet.text, "");
     }
 
     /// End-to-end Whistle through the daemon's Transcriber path. Runs only
