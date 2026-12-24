@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **models:** new local model Cohere Transcribe 2 on Linux: the most accurate local model offered, 14 languages including English and German, detects the language by itself, and leaves out "um" and "uh". 1.3 GB download; runs on the graphics chip through Vulkan, otherwise on the processor. ([#249](https://github.com/LivioGama/always/pull/249))
 
+### Changed
+- **overlay:** the dots now move with your speaking level while the indicator says "Listening" and lie flat within about a tenth of a second of you going quiet, instead of looping on a fixed rhythm. The indicator itself appears, changes label and leaves exactly as before, and when the text is pasted does not move. ([#213](https://github.com/LivioGama/always/pull/213))
+
+### Fixed
+- **overlay:** with a streaming model, speaking again within 1.5 s of a dictation no longer makes the indicator vanish while you talk. A leftover timer that re-showed the final text hid whatever was on screen when it ran out; the final text is no longer re-shown, on any model. ([#213](https://github.com/LivioGama/always/pull/213))
+
 ### Security
 - **deps:** `serde_json` is updated to 1.0.157, fixing a stack overflow on maliciously nested JSON and two unsafe-parsing bugs (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659); the desktop app also gets a fixed `cookie` crate (RUSTSEC-2026-0594). ([#250](https://github.com/LivioGama/always/pull/250))
 
