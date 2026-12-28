@@ -9,14 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-shell": "^2.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@tauri-apps/cli": "^2.12.6",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
