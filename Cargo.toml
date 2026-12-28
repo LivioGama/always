@@ -162,7 +162,7 @@ dbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust", 
 # Linux-only targets — transcribe-rs with whisper-cpp.
 transcribe-rs = { version = "=0.3.12", features = ["whisper-cpp", "onnx"], optional = true }
 # Opens the optional Cohere Transcribe 2 engine (crates/cohere2).
-libloading = { version = "0.8", optional = true }
+libloading = { version = "0.9", optional = true }
 # Linux/X11 global hotkeys. Wayland deliberately uses the CLI because
 # compositor policy prevents an ordinary daemon from observing global keys.
 rdev = "0.5"
